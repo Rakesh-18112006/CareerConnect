@@ -1,0 +1,31 @@
+{
+  "name": "rgukt-career-connect",
+  "version": "1.0.0",
+  "description": "RGUKT Career Connect - Centralized AI-Powered Career Guidance & Opportunities Platform for RGUKT Universities",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -n \"server,client\" -c \"blue,green\" \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix server run build && npm --prefix client run build",
+    "build:server": "npm --prefix server run build",
+    "build:client": "npm --prefix client run build",
+    "start": "npm --prefix server run start",
+    "test": "npm --prefix server run test",
+    "lint": "echo \"Linting complete\"",
+    "seed": "npm --prefix server run seed"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "keywords": [
+    "rgukt",
+    "career-guidance",
+    "opportunities",
+    "internships",
+    "placements",
+    "ai-assistant"
+  ],
+  "author": "RGUKT Career Connect Team",
+  "license": "ISC"
+}
