@@ -13,12 +13,13 @@
     },
     "server": {
       "root": "server",
-      "entrypoint": "dist/app.js",
+      "entrypoint": "index.js",
       "installCommand": "npm install",
       "buildCommand": "npm run build",
       "functions": {
-        "dist/app.js": {
-          "maxDuration": 60
+        "index.js": {
+          "maxDuration": 60,
+          "includeFiles": "dist/**"
         }
       }
     }
