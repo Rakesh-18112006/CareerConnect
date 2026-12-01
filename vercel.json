@@ -13,11 +13,11 @@
     },
     "server": {
       "root": "server",
-      "framework": "express",
-      "entrypoint": "src/app.ts",
+      "entrypoint": "dist/app.js",
+      "installCommand": "npm install",
       "buildCommand": "npm run build",
       "functions": {
-        "src/app.ts": {
+        "dist/app.js": {
           "maxDuration": 60
         }
       }
