@@ -4,6 +4,7 @@
     "client": {
       "root": "client",
       "entrypoint": "server.mjs",
+      "installCommand": "npm install --include=dev",
       "buildCommand": "npm run build",
       "functions": {
         "server.mjs": {
@@ -14,7 +15,7 @@
     "server": {
       "root": "server",
       "entrypoint": "index.js",
-      "installCommand": "npm install",
+      "installCommand": "npm install --include=dev",
       "buildCommand": "npm run build",
       "functions": {
         "index.js": {
