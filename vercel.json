@@ -3,7 +3,13 @@
   "services": {
     "client": {
       "root": "client",
-      "framework": "vite"
+      "entrypoint": "server.mjs",
+      "buildCommand": "npm run build",
+      "functions": {
+        "server.mjs": {
+          "includeFiles": "dist/**"
+        }
+      }
     },
     "server": {
       "root": "server",
@@ -28,25 +34,6 @@
       "source": "/health",
       "destination": {
         "service": "server"
-      }
-    },
-    {
-      "source": "/assets/(.*)",
-      "destination": {
-        "service": "client"
-      }
-    },
-    {
-      "source": "/favicon.svg",
-      "destination": {
-        "service": "client"
-      }
-    },
-    {
-      "source": "/((?!.*\\.).*)",
-      "destination": {
-        "service": "client",
-        "path": "/index.html"
       }
     },
     {
