@@ -2,11 +2,11 @@
   "name": "rgukt-career-connect-server",
   "version": "1.0.0",
   "description": "Backend API Server for RGUKT Career Connect",
-  "main": "dist/server/src/server.js",
+  "main": "dist/app.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
     "build": "tsc",
-    "start": "node dist/server/src/server.js",
+    "start": "node dist/server.js",
     "seed": "ts-node-dev --transpile-only src/seed/seed.ts",
     "test": "ts-node-dev --transpile-only src/tests/testServer.ts",
     "lint": "echo \"Server lint pass\""

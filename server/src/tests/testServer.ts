@@ -7,7 +7,7 @@ import { Roadmap } from '../models/Roadmap';
 import { seedDatabaseIfEmpty } from '../seed/seed';
 import { computeDeduplicationHash } from '../services/opportunityCollector';
 import { RecommendationService } from '../services/recommendationService';
-import { CAMPUS_CONFIGS, RGUKTCampus } from '../../../shared/types';
+import { CAMPUS_CONFIGS, RGUKTCampus } from '../types/shared';
 import { registerSchema } from '../validators/authValidators';
 
 const runTests = async () => {

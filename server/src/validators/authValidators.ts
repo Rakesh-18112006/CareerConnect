@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CAMPUS_CONFIGS, RGUKTCampus, EngineeringBranch } from '../../../shared/types';
+import { CAMPUS_CONFIGS, RGUKTCampus, EngineeringBranch } from '../types/shared';
 
 export const registerSchema = z
   .object({

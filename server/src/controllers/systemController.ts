@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { Opportunity } from '../models/Opportunity';
 import { OpportunitySource } from '../models/OpportunitySource';
 import { CollectionLog } from '../models/CollectionLog';
-import { CAMPUS_CONFIGS } from '../../../shared/types';
+import { CAMPUS_CONFIGS } from '../types/shared';
 import { getTransporterStatus, verifyTransporter } from '../services/emailService';
 
 export const getSystemStatus = async (req: Request, res: Response): Promise<void> => {

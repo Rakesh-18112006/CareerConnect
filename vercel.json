@@ -1,22 +1,40 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "version": 2,
-  "installCommand": "npm install && npm --prefix server install && npm --prefix client install",
-  "buildCommand": "npm --prefix server run build && npm --prefix client run build",
-  "outputDirectory": "client/dist",
-  "functions": {
-    "api/**/*.ts": {
-      "maxDuration": 60
+  "services": {
+    "client": {
+      "root": "client",
+      "framework": "vite"
+    },
+    "server": {
+      "root": "server",
+      "framework": "express",
+      "entrypoint": "src/app.ts",
+      "buildCommand": "npm run build",
+      "functions": {
+        "src/app.ts": {
+          "maxDuration": 60
+        }
+      }
     }
   },
   "rewrites": [
     {
-      "source": "/health",
-      "destination": "/api/health"
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "server"
+      }
     },
     {
-      "source": "/((?!api(?:/|$)).*)",
-      "destination": "/index.html"
+      "source": "/health",
+      "destination": {
+        "service": "server"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "client"
+      }
     }
   ],
   "crons": [
