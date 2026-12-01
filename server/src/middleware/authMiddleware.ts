@@ -75,9 +75,12 @@ export const authenticateStudent = async (
     req.sessionId = session._id.toString();
     next();
   } catch (error: any) {
+    console.error('[AuthMiddleware] Error:', error?.message || error);
     res.status(500).json({
       success: false,
-      message: 'Internal server error during authentication verification',
+      message: error?.message?.includes('JWT_SECRET')
+        ? error.message
+        : 'Internal server error during authentication verification',
     });
   }
 };
