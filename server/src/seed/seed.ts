@@ -10,27 +10,46 @@ import { INDIA_SOURCE_REGISTRY } from '../data/indiaSourceRegistry';
 const futureDate = (days: number) => new Date(Date.now() + days * 24 * 60 * 60 * 1000);
 
 export const syncSourceRegistry = async (): Promise<void> => {
+  const existingSources = await OpportunitySource.find(
+    {},
+    'name endpointUrl sourceType checkIntervalHours collectionMethod'
+  ).lean();
+
+  const existingByName = new Map(existingSources.map((s) => [s.name, s]));
+  const bulkOps: any[] = [];
   let added = 0;
   let updated = 0;
+
   for (const src of INDIA_SOURCE_REGISTRY) {
-    const existing = await OpportunitySource.findOne({ name: src.name });
+    const existing = existingByName.get(src.name);
     if (!existing) {
-      await OpportunitySource.create(src);
+      bulkOps.push({ insertOne: { document: src } });
       added++;
     } else if (
       existing.endpointUrl !== src.endpointUrl ||
       existing.sourceType !== src.sourceType ||
-      existing.checkIntervalHours !== src.checkIntervalHours
+      existing.checkIntervalHours !== src.checkIntervalHours ||
+      (src.collectionMethod && existing.collectionMethod !== src.collectionMethod)
     ) {
-      existing.endpointUrl = src.endpointUrl;
-      existing.sourceType = src.sourceType;
-      existing.checkIntervalHours = src.checkIntervalHours;
-      if (src.collectionMethod) existing.collectionMethod = src.collectionMethod;
-      await existing.save();
+      bulkOps.push({
+        updateOne: {
+          filter: { _id: existing._id },
+          update: {
+            $set: {
+              endpointUrl: src.endpointUrl,
+              sourceType: src.sourceType,
+              checkIntervalHours: src.checkIntervalHours,
+              ...(src.collectionMethod ? { collectionMethod: src.collectionMethod } : {}),
+            },
+          },
+        },
+      });
       updated++;
     }
   }
-  if (added > 0 || updated > 0) {
+
+  if (bulkOps.length > 0) {
+    await OpportunitySource.bulkWrite(bulkOps, { ordered: false });
     console.log(`[Seed] 🌐 Synced India-wide sources: ${added} added, ${updated} updated.`);
   }
 };
@@ -38,8 +57,10 @@ export const syncSourceRegistry = async (): Promise<void> => {
 export const seedDatabaseIfEmpty = async (): Promise<void> => {
   await syncSourceRegistry();
 
-  const oppCount = await Opportunity.countDocuments();
-  const roadmapCount = await Roadmap.countDocuments();
+  const [oppCount, roadmapCount] = await Promise.all([
+    Opportunity.countDocuments(),
+    Roadmap.countDocuments(),
+  ]);
 
   if (oppCount > 0 && roadmapCount > 0) {
     console.log('[Seed] Database already contains opportunities and roadmaps. Skipping seed.');
@@ -47,9 +68,6 @@ export const seedDatabaseIfEmpty = async (): Promise<void> => {
   }
 
   console.log('[Seed] 📦 Populating database with realistic verified RGUKT opportunities and career roadmaps...');
-
-  // 1. Seed Opportunity Sources with India-Wide Registry (non-destructive)
-  await syncSourceRegistry();
 
   // 2. Seed Opportunities
   const rawOpps = [
@@ -1293,5 +1311,22 @@ export const seedDatabaseIfEmpty = async (): Promise<void> => {
   }
 
   console.log(`[Seed] ✅ Successfully seeded ${rawOpps.length} verified opportunities, ${roadmapsData.length} comprehensive roadmaps, and official sources.`);
+};
+
+const globalWithSeed = globalThis as typeof globalThis & {
+  __rguktSeedPromise?: Promise<void> | null;
+};
+
+/**
+ * Ensures database is seeded once per cold-start container lifecycle (safe for serverless).
+ */
+export const ensureSeeded = async (): Promise<void> => {
+  if (!globalWithSeed.__rguktSeedPromise) {
+    globalWithSeed.__rguktSeedPromise = seedDatabaseIfEmpty().catch((err) => {
+      globalWithSeed.__rguktSeedPromise = null;
+      throw err;
+    });
+  }
+  await globalWithSeed.__rguktSeedPromise;
 };
 

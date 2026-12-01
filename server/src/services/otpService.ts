@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { OTPChallenge, OTPType } from '../models/OTPChallenge';
+import { getJwtSecret } from '../config/env';
 
 const OTP_EXPIRY_MINUTES = 5;
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -7,7 +8,7 @@ const MAX_ATTEMPTS = 5;
 
 // Hash OTP using SHA-256 with secret salt
 const hashOTP = (otp: string, email: string): string => {
-  const secret = process.env.JWT_SECRET || 'rgukt_otp_secret_fallback';
+  const secret = getJwtSecret();
   return crypto
     .createHmac('sha256', secret)
     .update(`${email}:${otp}`)

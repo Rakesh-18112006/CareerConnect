@@ -1,7 +1,21 @@
 import mongoose from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
 
-let mongoMemoryServer: MongoMemoryServer | null = null;
+let mongoMemoryServer: any = null;
+
+interface MongooseCache {
+  conn: typeof mongoose | null;
+  promise: Promise<typeof mongoose> | null;
+}
+
+const globalWithCache = globalThis as typeof globalThis & {
+  __rguktMongooseCache?: MongooseCache;
+};
+
+const mongooseCache: MongooseCache = globalWithCache.__rguktMongooseCache || {
+  conn: null,
+  promise: null,
+};
+globalWithCache.__rguktMongooseCache = mongooseCache;
 
 /**
  * Safely masks a MongoDB URI for logging (never exposes username or password)
@@ -22,6 +36,9 @@ const startTestMemoryServer = async (): Promise<string> => {
 
   console.log('🧪 [DB] Starting isolated in-memory MongoDB instance for automated test execution...');
   try {
+    // Dynamic import prevents serverless bundlers (e.g. Vercel nft) from bundling dev-only binaries
+    const pkgName = 'mongodb-memory-server';
+    const { MongoMemoryServer } = await import(pkgName);
     mongoMemoryServer = await MongoMemoryServer.create({
       binary: {
         version: '5.0.22',
@@ -43,10 +60,15 @@ const startTestMemoryServer = async (): Promise<string> => {
 
 /**
  * Connects to MongoDB Atlas / persistent database.
+ * Caches the connection across serverless invocations while keeping test isolation intact.
  * NOTE: Automatic in-memory fallback is disabled for development and production
  * to guarantee that all student accounts, registrations, and application data persist.
  */
 export const connectDatabase = async (): Promise<void> => {
+  if (mongoose.connection.readyState === 1) {
+    return;
+  }
+
   const uri = process.env.MONGODB_URI?.trim();
   const isTestEnv = process.env.NODE_ENV === 'test';
 
@@ -59,9 +81,14 @@ export const connectDatabase = async (): Promise<void> => {
 
   // 2. Production & Normal Development: MONGODB_URI is mandatory
   if (!uri) {
-    const errorMsg = '❌ [DB] Fatal Configuration Error: MONGODB_URI is not set in .env. A persistent MongoDB Atlas connection is required to preserve student accounts.';
+    const errorMsg = '❌ [DB] Fatal Configuration Error: MONGODB_URI is not set in environment variables. A persistent MongoDB Atlas connection is required to preserve student accounts.';
     console.error(errorMsg);
     throw new Error(errorMsg);
+  }
+
+  if (mongooseCache.promise) {
+    await mongooseCache.promise;
+    return;
   }
 
   console.log(`[DB] Connecting to persistent MongoDB at: ${maskMongoUri(uri)}`);
@@ -70,12 +97,17 @@ export const connectDatabase = async (): Promise<void> => {
     // Disable command buffering so queries fail immediately if disconnected rather than hanging 30s
     mongoose.set('bufferCommands', false);
 
-    await mongoose.connect(uri, {
-      serverSelectionTimeoutMS:15000,
-      connectTimeoutMS:15000,
+    mongooseCache.promise = mongoose.connect(uri, {
+      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 10000,
+      connectTimeoutMS: 10000,
     });
+
+    mongooseCache.conn = await mongooseCache.promise;
     console.log(`✅ [DB] Successfully connected to persistent MongoDB database [${mongoose.connection.name || 'rgukt_career_connect'}]`);
   } catch (err: any) {
+    mongooseCache.promise = null;
+    mongooseCache.conn = null;
     const fullErrStr = `${err.message || ''} ${err.cause ? String(err.cause) : ''}`;
     const isTlsAlert80 =
       fullErrStr.includes('SSL alert number 80') ||
@@ -113,6 +145,8 @@ export const connectDatabase = async (): Promise<void> => {
  */
 export const disconnectDatabase = async (): Promise<void> => {
   try {
+    mongooseCache.conn = null;
+    mongooseCache.promise = null;
     if (mongoose.connection.readyState !== 0) {
       await mongoose.disconnect();
       console.log('✅ [DB] Mongoose connection cleanly closed.');

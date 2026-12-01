@@ -1,4 +1,5 @@
 import '../config/env';
+import { getJwtSecret } from '../config/env';
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
@@ -27,8 +28,7 @@ import {
   normalizeStudentId,
 } from '../services/rguktIdentityService';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_rgukt_jwt_key_change_in_production_min_32_chars';
-const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
+const getJwtExpiresIn = (): string => process.env.JWT_EXPIRES_IN?.trim() || '7d';
 
 /**
  * Sanitizes and translates low-level database, network, and OpenSSL errors
@@ -79,8 +79,8 @@ const issueStudentSession = async (student: any, req: Request) => {
       branch: student.branch,
       jti: crypto.randomUUID(),
     },
-    JWT_SECRET,
-    { expiresIn: '7d' }
+    getJwtSecret(),
+    { expiresIn: getJwtExpiresIn() as jwt.SignOptions['expiresIn'] }
   );
 
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex');

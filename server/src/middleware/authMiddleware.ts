@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { Student, IStudentDocument } from '../models/Student';
 import { Session } from '../models/Session';
+import { getJwtSecret } from '../config/env';
 
 export interface AuthenticatedRequest extends Request {
   student?: IStudentDocument;
@@ -25,7 +26,7 @@ export const authenticateStudent = async (
     }
 
     const token = authHeader.split(' ')[1];
-    const secret = process.env.JWT_SECRET || 'super_secret_rgukt_jwt_key_change_in_production_min_32_chars';
+    const secret = getJwtSecret();
 
     let decoded: any;
     try {

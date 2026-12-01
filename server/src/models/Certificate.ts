@@ -13,7 +13,8 @@ export interface ICertificateDocument extends Document {
   originalName: string;
   mimeType: string;
   fileSize: number;
-  storagePath: string;
+  fileData?: Buffer;
+  storagePath?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -32,7 +33,8 @@ const CertificateSchema = new Schema<ICertificateDocument>(
     originalName: { type: String, required: true },
     mimeType: { type: String, required: true },
     fileSize: { type: Number, required: true },
-    storagePath: { type: String, required: true },
+    fileData: { type: Buffer, select: false },
+    storagePath: { type: String, required: false },
   },
   { timestamps: true }
 );

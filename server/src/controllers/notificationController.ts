@@ -12,6 +12,13 @@ export const streamNotifications = (req: AuthenticatedRequest, res: Response): v
   res.setHeader('Connection', 'keep-alive');
   res.flushHeaders?.();
 
+  // Serverless functions on Vercel cannot hold long-lived SSE sockets; close cleanly after handshake
+  if (process.env.VERCEL === '1') {
+    res.write(`retry: 60000\ndata: ${JSON.stringify({ type: 'connected', mode: 'polling', timestamp: new Date().toISOString() })}\n\n`);
+    res.end();
+    return;
+  }
+
   res.write(`data: ${JSON.stringify({ type: 'connected', timestamp: new Date().toISOString() })}\n\n`);
   NotificationHub.addClient(studentId, res);
 

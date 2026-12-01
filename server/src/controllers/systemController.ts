@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import mongoose from 'mongoose';
 import { Opportunity } from '../models/Opportunity';
 import { OpportunitySource } from '../models/OpportunitySource';
 import { CollectionLog } from '../models/CollectionLog';
@@ -44,7 +45,7 @@ export const getSystemStatus = async (req: Request, res: Response): Promise<void
         },
         database: {
           engine: 'MongoDB',
-          status: 'Connected',
+          status: mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected',
         },
         campusesSupported: Object.keys(CAMPUS_CONFIGS),
         metrics: {

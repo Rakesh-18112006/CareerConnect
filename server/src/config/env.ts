@@ -37,3 +37,20 @@ export const loadEnv = (): { loaded: boolean; path: string | null } => {
 // Immediate invocation upon import
 loadEnv();
 
+const DEV_FALLBACK_JWT_SECRET = 'super_secret_rgukt_jwt_key_change_in_production_min_32_chars';
+
+/**
+ * Resolves JWT signing secret dynamically.
+ * Enforces an explicit JWT_SECRET in production to prevent weak default signing keys.
+ */
+export const getJwtSecret = (): string => {
+  const configured = process.env.JWT_SECRET?.trim();
+  if (configured) {
+    return configured;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Fatal Configuration Error: JWT_SECRET environment variable must be set in production.');
+  }
+  return DEV_FALLBACK_JWT_SECRET;
+};
+

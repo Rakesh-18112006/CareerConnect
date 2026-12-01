@@ -20,6 +20,7 @@ import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { OpportunityCollectorService } from '../services/opportunityCollector';
 import { NotificationHub } from '../services/notificationHub';
 import { getAllowedRguktDomains, setAllowedRguktDomains, normalizeStudentId } from '../services/rguktIdentityService';
+import { runInBackground } from '../utils/serverless';
 
 async function logAdminAction(
   req: AuthenticatedRequest,
@@ -131,9 +132,8 @@ export const triggerManualSync = async (_req: Request, res: Response): Promise<v
     message: 'Manual sync triggered (forced refresh across all active sources). Check /api/admin/stats for results.',
   });
 
-  // Run in background — do not await in the response chain
-  OpportunityCollectorService.runCollectionCycle(true, false)
-    .catch((err) => console.error('[AdminSync] Manual sync error:', err));
+  // Run in background — keep alive on Vercel via waitUntil when applicable
+  runInBackground(OpportunityCollectorService.runCollectionCycle(true, false), 'AdminSync');
 };
 
 export const retryFailedSources = async (_req: Request, res: Response): Promise<void> => {
@@ -147,8 +147,7 @@ export const retryFailedSources = async (_req: Request, res: Response): Promise<
     message: 'Retry cycle started for failed/unsupported sources.',
   });
 
-  OpportunityCollectorService.runCollectionCycle(true, true)
-    .catch((err) => console.error('[AdminSync] Retry failed sources error:', err));
+  runInBackground(OpportunityCollectorService.runCollectionCycle(true, true), 'AdminRetrySync');
 };
 
 // ── GET /api/admin/counts ─────────────────────────────────────────────────────

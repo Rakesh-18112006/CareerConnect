@@ -88,12 +88,13 @@ export const AppLayout: React.FC = () => {
     };
 
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30000); // 30s fallback poll
+    const interval = setInterval(fetchNotifications, 30000); // 30s poll
 
-    // Connect to real-time SSE stream
+    // Connect to real-time SSE stream only in local stateful dev or when explicitly enabled
+    const enableSse = import.meta.env.DEV || import.meta.env.VITE_ENABLE_SSE === 'true';
     const token = localStorage.getItem('rgukt_token');
     let eventSource: EventSource | null = null;
-    if (token) {
+    if (enableSse && token) {
       const baseUrl = api.defaults.baseURL || '/api';
       eventSource = new EventSource(`${baseUrl}/notifications/stream?token=${encodeURIComponent(token)}`);
       eventSource.onmessage = (event) => {
